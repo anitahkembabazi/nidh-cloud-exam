@@ -4,6 +4,7 @@ import csv
 import json
 import math
 import time
+import sys
 from collections import Counter
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
@@ -167,20 +168,27 @@ def main():
         with (args.out / "before.txt").open("x") as before:
             before.writelines(f"{rid}\n" for (rid,) in rows)
 
-    with (pika.BlockingConnection(pika.ConnectionParameters("127.0.0.1",
-                                                           blocked_connection_timeout=10)) as broker,
-          (args.out / "sent.csv").open("x", newline="") as sent,
+    with ((args.out / "sent.csv").open("x", newline="") as sent,
           (args.out / "ack.csv").open("x", newline="") as ack,
           ThreadPoolExecutor(max_workers=1) as pool):
-        channel = broker.channel()
-        channel.queue_declare(queue=SENSOR_QUEUE, durable=True, arguments={"x-queue-type": "quorum"})
-        channel.confirm_delivery()
-        for log in (sent, ack):
-            csv.writer(log).writerow(("timestamp", "record_id"))
-            log.flush()
-        start = time.monotonic()
-        job = pool.submit(vaccinations, start, args.seconds, children, args.url, sent, ack)
-        readings = sensors(start, args.seconds, channel)
+        broker = pika.BlockingConnection(pika.ConnectionParameters("127.0.0.1",
+                                                                  blocked_connection_timeout=10))
+        try:
+            channel = broker.channel()
+            channel.queue_declare(queue=SENSOR_QUEUE, durable=True, arguments={"x-queue-type": "quorum"})
+            channel.confirm_delivery()
+            for log in (sent, ack):
+                csv.writer(log).writerow(("timestamp", "record_id"))
+                log.flush()
+            start = time.monotonic()
+            job = pool.submit(vaccinations, start, args.seconds, children, args.url, sent, ack)
+            readings = sensors(start, args.seconds, channel)
+        finally:
+            if broker.is_open:
+                try:
+                    broker.close()
+                except pika.exceptions.StreamLostError as exc:
+                    print(f"Sensor connection lost during shutdown: {exc}", file=sys.stderr)
         doses = job.result()
         pace(start + args.seconds)
         elapsed = time.monotonic() - start
