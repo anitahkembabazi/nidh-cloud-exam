@@ -83,7 +83,7 @@ try {
 }
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    & $python $reconcile (Join-Path $run.FullName 'workload')
+    & $python $reconcile (Join-Path $run.FullName 'workload') --timeout 1800
     if ($LASTEXITCODE -ne 0) { throw "Reconciliation failed with exit code $LASTEXITCODE." }
 } finally {
     Pop-Location

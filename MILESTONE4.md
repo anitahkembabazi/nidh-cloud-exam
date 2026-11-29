@@ -15,3 +15,22 @@ E2 applies the 5/15/10-minute campaign profile then step-stress. E3 mixes 200 da
 ## AI-use log for this stage
 
 Codex drafted the baseline generator, resource sampler, reconciliation utility and experiment instructions. Record the exact revision you used, any changes you made, how you verified the outputs and your own interpretation when writing the submission.
+
+## Windows results reported by the student, 29 November
+
+Measured: run 1 sent and acknowledged 18,330 records. Reconciliation found 18,330 new rows and passed after draining. Generator elapsed time was 655.35 seconds for a scheduled 600 seconds. Calculated confirmed throughput was 27.97 records/s. Retrieve the per-stream percentiles and sensor totals from this run's summary.json.
+
+Measured: the interrupted second attempt sent 18,330 records, logged 17,965 acknowledgements and ultimately stored 18,320 new rows. Reconciliation passed after database recovery. Calculated: 355 stored records had no logged acknowledgement; 10 sent records had neither an acknowledgement nor a stored row. No complete performance summary was saved. Preserve the run folder and failure report separately from the completed repetitions.
+
+## Evidence to capture after E1
+
+| Experiment | Run profile at k = 20 | Evidence |
+| --- | --- | --- |
+| E2 | 5-minute ramp, 15-minute plateau at 40.75 records/s, 10-minute decline. Target about 55,000 records. Then test 81.5 and 122.25 records/s for up to five minutes each or until saturation. | Offered and achieved rates by phase, backlog, errors and saturation behaviour |
+| E3 | 200 concurrent readers, 70% hot summaries and 30% facility-level reads for 10 minutes under baseline ingestion | Compare write acknowledgement p95 against E1. Implement and verify a scoped facility query before the test. |
+| E4 | Select at least three menu faults including F1 or F5. For each, 5 minutes steady load, inject fault, then observe for 5 minutes. | Timestamp injection, first detected symptom, recovery and reconciled outcome |
+| E5 | Restart one component at a time over 10 minutes of continued baseline ingestion | Count failed and acknowledged requests and verify records afterwards |
+| E6 | Replay 3% of batches once, one 500-record batch three times, and concurrently edit at least 100 children's records | Compare final rows and rejection records with the declared conflict policy |
+| D1 | After acknowledgement, hard-stop the handling node, restart and check the batch; repeat at least 20 times | Record acknowledged IDs, node, restart and lookup result for each trial |
+
+Use the same loads for the optimisation comparison. Report measured per-node capacity and calculate nodes for both peak writes and read surge with stated headroom. Record assumptions about linear scaling and limitations of shared host resources. Each experiment needs its own evidence and reconciliation.
