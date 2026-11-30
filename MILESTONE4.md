@@ -46,3 +46,9 @@ Measured from the student's three 600-second summaries and reconciliations. The 
 | 3 | 689.5 | 26.53 | 0.218 | 1189 | 2994 | 4185 | 1590 |
 
 Calculated throughput spread was 6.48 records/s from slowest to fastest. All three achieved rates fell below the 30.55 records/s target. The successful-request p95 ranged from 2.994 to 4.158 seconds against the 0.5-second design target. Across the completed runs, all 54,990 sent IDs were newly stored. All 54,915 acknowledged IDs were present; 75 stored records had no logged acknowledgement. The sensor publisher confirmed 4,770 readings. Use the hardware.json and resources.csv files for each run to report CPU and memory alongside these measurements.
+
+## Run the E2 campaign on Windows
+
+Leave the existing M3 pipeline running. From a second PowerShell terminal in the M4 worktree, use `powershell -NoProfile -ExecutionPolicy Bypass -File .\m4_campaign.ps1`. The optional `-Practice` switch uses a shortened schedule. Give the generator exclusive use of the pipeline during generation and reconciliation. Each invocation writes its own E2 folder under evidence. The vaccination queue must drain before comparing the sent and acknowledged IDs with the database. If the reconciliation deadline expires, preserve the report, allow the worker to catch up and rerun m4_reconcile.py against that same E2 folder.
+
+The calculated k=20 plateau is 40.75 vaccination records/s. The campaign lasts 30 minutes; the stress portion can add up to ten minutes. Clock time for database draining is additional. An overloaded generator can deliver fewer records than scheduled. Report achieved counts alongside the planned counts, observed backlog and error behaviour. Report a saturation point only when supported by the evidence.
