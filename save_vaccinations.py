@@ -1,4 +1,5 @@
 from hashlib import sha256
+from time import sleep
 
 import pika
 import psycopg
@@ -80,6 +81,24 @@ def save_rejection(db, queue, body, reason):
     )
 
 
+def save_message(db, queue, body):
+    for attempt in range(6):
+        try:
+            with db.transaction():
+                try:
+                    record = WorkerVaccination.model_validate_json(body)
+                    outcome = store_dose(db, record)
+                    message = f"{outcome} {record.record_id}"
+                except (ValidationError, VaccinationConflict) as error:
+                    save_rejection(db, queue, body, str(error))
+                    message = f"Rejected from {queue}: {error}"
+            return message
+        except psycopg.errors.SerializationFailure:
+            if attempt == 5:
+                raise
+            sleep(0.05 * 2**attempt)
+
+
 def main():
     with (
         psycopg.connect(DATABASE_URL, autocommit=True) as db,
@@ -93,15 +112,7 @@ def main():
                 if delivery is None:
                     break
 
-                with db.transaction():
-                    try:
-                        record = WorkerVaccination.model_validate_json(body)
-                        outcome = store_dose(db, record)
-                        message = f"{outcome} {record.record_id}"
-                    except (ValidationError, VaccinationConflict) as error:
-                        save_rejection(db, queue, body, str(error))
-                        message = f"Rejected from {queue}: {error}"
-
+                message = save_message(db, queue, body)
                 # CockroachDB has committed the dose or the rejection.
                 channel.basic_ack(delivery_tag=delivery.delivery_tag)
                 print(message)
