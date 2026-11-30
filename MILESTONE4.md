@@ -34,3 +34,15 @@ Measured: the interrupted second attempt sent 18,330 records, logged 17,965 ackn
 | D1 | After acknowledgement, hard-stop the handling node, restart and check the batch; repeat at least 20 times | Record acknowledged IDs, node, restart and lookup result for each trial |
 
 Use the same loads for the optimisation comparison. Report measured per-node capacity and calculate nodes for both peak writes and read surge with stated headroom. Record assumptions about linear scaling and limitations of shared host resources. Each experiment needs its own evidence and reconciliation.
+
+## Completed E1 repetitions on Windows
+
+Measured from the student's three 600-second summaries and reconciliations. The interrupted attempt is recorded separately. Error percentage is the share of attempted vaccination records without a client acknowledgement. Percentiles cover successful batch requests.
+
+| Run | Elapsed s | Confirmed records/s | Error % | p50 ms | p95 ms | p99 ms | Sensors confirmed |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 655.3 | 27.97 | 0.000 | 1069 | 3042 | 4716 | 1590 |
+| 2 (replacement) | 851.1 | 21.49 | 0.191 | 1411 | 4158 | 7360 | 1590 |
+| 3 | 689.5 | 26.53 | 0.218 | 1189 | 2994 | 4185 | 1590 |
+
+Calculated throughput spread was 6.48 records/s from slowest to fastest. All three achieved rates fell below the 30.55 records/s target. The successful-request p95 ranged from 2.994 to 4.158 seconds against the 0.5-second design target. Across the completed runs, all 54,990 sent IDs were newly stored. All 54,915 acknowledged IDs were present; 75 stored records had no logged acknowledgement. The sensor publisher confirmed 4,770 readings. Use the hardware.json and resources.csv files for each run to report CPU and memory alongside these measurements.
