@@ -1,0 +1,5 @@
+2026-11-30T14:56:09.919829+00:00 First sent record observed; starting five-minute timer
+2026-11-30T15:01:28.689502+00:00 Requesting SIGKILL on db3
+2026-11-30T15:01:34.201279+00:00 Observed db3 state and exit code: exited 137
+2026-11-30T15:02:07.575229+00:00 Docker started db3
+2026-11-30T15:02:45.164632+00:00 All three nodes observed live and available
