@@ -99,7 +99,7 @@ def save_message(db, queue, body):
             sleep(0.05 * 2**attempt)
 
 
-def main():
+def main(before_ack=None):
     with (
         psycopg.connect(DATABASE_URL, autocommit=True) as db,
         pika.BlockingConnection(pika.ConnectionParameters("127.0.0.1")) as broker,
@@ -108,12 +108,14 @@ def main():
 
         for queue in QUEUE_NAMES:
             while True:
-                delivery, _, body = channel.basic_get(queue=queue, auto_ack=False)
+                delivery, properties, body = channel.basic_get(queue=queue, auto_ack=False)
                 if delivery is None:
                     break
 
                 message = save_message(db, queue, body)
                 # CockroachDB has committed the dose or the rejection.
+                if before_ack is not None:
+                    before_ack(body, properties, delivery)
                 channel.basic_ack(delivery_tag=delivery.delivery_tag)
                 print(message)
 
