@@ -122,3 +122,17 @@ def dashboard(scope: str | None = Depends(read_scope)):
         </table>
     </body>
     </html>"""
+
+@router.get("/api/facility-totals/{facility_id}")
+def facility_totals(facility_id: str, scope: str | None = Depends(read_scope)):
+    query = """
+        SELECT district_id, facility_id, vaccine_code, count(*) AS doses
+        FROM vaccination_dose WHERE facility_id = %s
+    """
+    params = [facility_id]
+    if scope is not None:
+        query += " AND district_id = %s"
+        params.append(scope)
+    query += " GROUP BY district_id, facility_id, vaccine_code ORDER BY district_id, vaccine_code"
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as db:
+        return db.execute(query, params).fetchall()
