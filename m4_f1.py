@@ -15,8 +15,8 @@ from m4_campaign import queues
 ROOT = Path(__file__).resolve().parent
 
 
-def docker(*args):
-    return subprocess.check_output(["docker", *args], text=True, timeout=30).strip()
+def docker(*args, timeout=30):
+    return subprocess.check_output(["docker", *args], text=True, timeout=timeout).strip()
 
 
 def healthy():
@@ -27,13 +27,14 @@ def healthy():
             and all(r["is_available"] == r["is_live"] == "true" for r in rows))
 
 
-def run_fault(label, service, health_check, recovered):
+def run_fault(label, service, health_check, recovered, preflight=None):
     node = f"cloud_exam-{service}-1"
     os.chdir(ROOT)
     os.environ.setdefault("COMPOSE_PROJECT_NAME", "cloud_exam")
     with urlopen("http://127.0.0.1:8000/metrics", timeout=10) as response:
         json.load(response)
-    if not health_check() or any(queues()):
+    ready = preflight() if preflight else health_check() and not any(queues())
+    if not ready:
         sys.exit("Check replica health and drain vaccination queues first.")
     out = ROOT / "evidence" / f"E4-{label}-{uuid4()}"
     out.mkdir(parents=True)
