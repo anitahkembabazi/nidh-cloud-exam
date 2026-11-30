@@ -1,0 +1,70 @@
+{
+  "saturation_rule": "During stress, stop after three consecutive samples in that step with strictly increasing ready+unacknowledged vaccination counts, or three consecutive sampling intervals each missing at least one due batch while all client slots were occupied.",
+  "max_inflight": 8,
+  "phases": [
+    {
+      "phase": "ramp",
+      "scheduled_s": 300,
+      "active_s": 300,
+      "elapsed_s": 300.58424039999954,
+      "target_records": 6112,
+      "attempted": 6112,
+      "confirmed": 6112,
+      "offered_rps": 20.373333333333335,
+      "achieved_rps": 20.333734036975844,
+      "client_errors": 0,
+      "missed_queue_samples": 0,
+      "saturated": false,
+      "errors_by_request": {}
+    },
+    {
+      "phase": "plateau",
+      "scheduled_s": 900,
+      "active_s": 900,
+      "elapsed_s": 1312.1755428000179,
+      "target_records": 36675,
+      "attempted": 26935,
+      "confirmed": 26895,
+      "offered_rps": 29.927777777777777,
+      "achieved_rps": 20.496495417533424,
+      "client_errors": 8,
+      "missed_queue_samples": 1,
+      "saturated": false,
+      "errors_by_request": {
+        "timed out": 8
+      }
+    },
+    {
+      "phase": "decay",
+      "scheduled_s": 600,
+      "active_s": 600,
+      "elapsed_s": 1370.9127479000017,
+      "target_records": 12225,
+      "attempted": 5020,
+      "confirmed": 4940,
+      "offered_rps": 8.366666666666667,
+      "achieved_rps": 3.6034386634504747,
+      "client_errors": 16,
+      "missed_queue_samples": 2,
+      "saturated": false,
+      "errors_by_request": {
+        "timed out": 16
+      }
+    },
+    {
+      "phase": "2x",
+      "scheduled_s": 300,
+      "active_s": 44.85001319998992,
+      "elapsed_s": 45.20784700001241,
+      "target_records": 3655,
+      "attempted": 1930,
+      "confirmed": 1930,
+      "offered_rps": 43.032317323831556,
+      "achieved_rps": 42.69170350004658,
+      "client_errors": 0,
+      "missed_queue_samples": 0,
+      "saturated": true,
+      "errors_by_request": {}
+    }
+  ]
+}
