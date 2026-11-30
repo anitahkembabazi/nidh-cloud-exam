@@ -63,11 +63,11 @@ def run():
             if before == after:
                 sys.exit(f"Could not confirm restart of {service}")
             log(f"{service} restarted at {after}; checking SQL and cluster health")
-            deadline = time.monotonic() + 180
+            deadline = time.monotonic() + 600
             while time.monotonic() < deadline:
                 try:
                     docker("exec", container, "cockroach", "sql", "--insecure",
-                           f"--host={service}:26257", "--execute=SELECT 1")
+                           f"--host={service}:26257", "--execute=SELECT 1", timeout=60)
                     if healthy():
                         break
                 except subprocess.SubprocessError as exc:
