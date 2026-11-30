@@ -3,6 +3,7 @@ import argparse
 import csv
 import json
 import math
+import subprocess
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
@@ -100,11 +101,11 @@ def run(out, practice, clients, children, phases):
         for log in (sent, ack):
             csv.writer(log).writerow(("timestamp", "record_id"))
         writer = csv.writer(samples)
-        writer.writerow(("timestamp", "phase", "ready", "unacknowledged", "client_blocked"))
+        writer.writerow(("timestamp", "phase", "ready", "unacknowledged", "client_blocked", "sample_error"))
         for name, duration, initial, final in phases:
             pending = {}
             errors = Counter()
-            attempted = confirmed = growth = pressure = 0
+            attempted = confirmed = growth = pressure = missed = 0
             blocked = saturated = False
             previous = sample = None
             start = next_sample = time.monotonic()
@@ -123,18 +124,32 @@ def run(out, practice, clients, children, phases):
                         ack.flush()
                         confirmed += len(ids)
 
+            def observe(future):
+                nonlocal previous, growth, pressure, saturated, missed
+                error = ""
+                try:
+                    ready, unacked = future.result()
+                except (subprocess.SubprocessError, OSError, RuntimeError, ValueError) as exc:
+                    ready = unacked = depth = None
+                    error = str(exc)
+                    missed += 1
+                    print(f"{name}: queue reading missed; continuing ({error})", flush=True)
+                else:
+                    depth = ready + unacked
+                growth = growth + 1 if previous is not None and depth is not None and depth > previous else 0
+                previous = depth
+                pressure = pressure + 1 if blocked else 0
+                saturated = name in ("2x", "3x") and (growth >= 2 or pressure >= 3)
+                writer.writerow((now(), name, ready, unacked, blocked, error))
+                samples.flush()
+
             while (elapsed := time.monotonic() - start) < duration:
                 collect([f for f in pending if f.done()])
                 if sample and sample.done():
-                    ready, unacked = sample.result()
-                    depth = ready + unacked
-                    growth = growth+1 if previous is not None and depth > previous else 0
-                    pressure = pressure+1 if blocked else 0
-                    writer.writerow((now(), name, ready, unacked, blocked))
-                    samples.flush()
-                    previous, sample, blocked = depth, None, False
-                    if name in ("2x", "3x") and (growth >= 2 or pressure >= 3):
-                        saturated = True
+                    observe(sample)
+                    sample = None
+                    blocked = False
+                    if saturated:
                         break
                 if sample is None and time.monotonic() >= next_sample:
                     sample = monitor.submit(queues)
@@ -164,17 +179,12 @@ def run(out, practice, clients, children, phases):
             collect(list(pending))
             wall = time.monotonic()-start
             if sample is not None:
-                ready, unacked = sample.result()
-                writer.writerow((now(), name, ready, unacked, blocked))
-                if name in ("2x", "3x"):
-                    rising = previous is not None and ready + unacked > previous
-                    saturated = (rising and growth >= 1) or (blocked and pressure >= 2)
-                samples.flush()
+                observe(sample)
             row = dict(phase=name, scheduled_s=duration, active_s=active, elapsed_s=wall,
                        target_records=target(active, duration, initial, final),
                        attempted=attempted, confirmed=confirmed, offered_rps=attempted/active,
                        achieved_rps=confirmed/wall, client_errors=sum(errors.values()),
-                       saturated=saturated)
+                       missed_queue_samples=missed, saturated=saturated)
             if not report["phases"]:
                 csv.writer(totals).writerow(row)
             csv.writer(totals).writerow(row.values())
