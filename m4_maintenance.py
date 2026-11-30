@@ -21,12 +21,25 @@ def requests_report(summary):
             "acknowledged_records": data["confirmed"]}
 
 
+def cluster_ready(log):
+    for attempt in range(1, 4):
+        try:
+            if healthy(timeout=60):
+                return True
+            log(f"Health check {attempt}/3: waiting for all three nodes")
+        except subprocess.SubprocessError as exc:
+            log(f"Health check {attempt}/3: {exc}")
+        if attempt < 3:
+            time.sleep(3)
+    return False
+
+
 def run():
     os.chdir(ROOT)
     os.environ.setdefault("COMPOSE_PROJECT_NAME", "cloud_exam")
     with urlopen("http://127.0.0.1:8000/metrics", timeout=10) as response:
         json.load(response)
-    if not brokers_healthy(require_empty=True) or not healthy():
+    if not brokers_healthy(require_empty=True) or not cluster_ready(print):
         sys.exit("Check replica health and drain vaccination queues before maintenance.")
     out = ROOT / "evidence" / f"E5-{uuid4()}"
     out.mkdir(parents=True)
@@ -53,7 +66,7 @@ def run():
         log("Confirmed uploads observed; beginning rolling restart after 30 seconds")
         time.sleep(30)
         for service in ("db3", "db2", "db1"):
-            if job.poll() is not None or not healthy():
+            if not cluster_ready(log) or job.poll() is not None:
                 sys.exit("Workload stopped or database unhealthy; remaining nodes left running.")
             container = f"cloud_exam-{service}-1"
             before = docker("inspect", "--format", "{{.State.StartedAt}}", container)
@@ -68,7 +81,7 @@ def run():
                 try:
                     docker("exec", container, "cockroach", "sql", "--insecure",
                            f"--host={service}:26257", "--execute=SELECT 1", timeout=60)
-                    if healthy():
+                    if healthy(timeout=60):
                         break
                 except subprocess.SubprocessError as exc:
                     log(f"Recovery check pending: {exc}")

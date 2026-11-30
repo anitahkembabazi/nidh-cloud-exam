@@ -19,9 +19,9 @@ def docker(*args, timeout=30):
     return subprocess.check_output(["docker", *args], text=True, timeout=timeout).strip()
 
 
-def healthy():
+def healthy(timeout=30):
     status = docker("exec", "cloud_exam-db1-1", "cockroach", "node", "status",
-                    "--insecure", "--host=db1:26257", "--format=csv")
+                    "--insecure", "--host=db1:26257", "--format=csv", timeout=timeout)
     rows = list(csv.DictReader(status.splitlines()))
     return ({r["address"] for r in rows} == {f"db{i}:26257" for i in (1, 2, 3)}
             and all(r["is_available"] == r["is_live"] == "true" for r in rows))
