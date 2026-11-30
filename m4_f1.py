@@ -13,7 +13,6 @@ from uuid import uuid4
 from m4_campaign import queues
 
 ROOT = Path(__file__).resolve().parent
-NODE = "cloud_exam-db3-1"
 
 
 def docker(*args):
@@ -28,14 +27,15 @@ def healthy():
             and all(r["is_available"] == r["is_live"] == "true" for r in rows))
 
 
-def main():
+def run_fault(label, service, health_check, recovered):
+    node = f"cloud_exam-{service}-1"
     os.chdir(ROOT)
     os.environ.setdefault("COMPOSE_PROJECT_NAME", "cloud_exam")
     with urlopen("http://127.0.0.1:8000/metrics", timeout=10) as response:
         json.load(response)
-    if not healthy() or any(queues()):
-        sys.exit("Check all three database nodes and drain vaccination queues first.")
-    out = ROOT / "evidence" / f"E4-F1-{uuid4()}"
+    if not health_check() or any(queues()):
+        sys.exit("Check replica health and drain vaccination queues first.")
+    out = ROOT / "evidence" / f"E4-{label}-{uuid4()}"
     out.mkdir(parents=True)
     print(f"Evidence: {out}", flush=True)
 
@@ -59,24 +59,24 @@ def main():
             sys.exit("No active workload detected; inspect the run folder.")
         event("First sent record observed; starting five-minute timer")
         time.sleep(300)
-        if job.poll() is not None or not healthy():
+        if job.poll() is not None or not health_check():
             sys.exit("Load stopped or cluster unhealthy before fault")
-        event("Requesting SIGKILL on db3")
+        event(f"Requesting SIGKILL on {service}")
         try:
-            docker("kill", NODE)
-            state = docker("inspect", "--format", "{{.State.Status}} {{.State.ExitCode}}", NODE)
-            event(f"Observed db3 state and exit code: {state}")
+            docker("kill", node)
+            state = docker("inspect", "--format", "{{.State.Status}} {{.State.ExitCode}}", node)
+            event(f"Observed {service} state and exit code: {state}")
             if state != "exited 137":
                 raise RuntimeError("Expected a stopped node with exit code 137")
             time.sleep(30)
         finally:
-            docker("start", NODE)
-            event("Docker started db3")
+            docker("start", node)
+            event(f"Docker started {service}")
         deadline = time.monotonic() + 300
         while time.monotonic() < deadline:
             try:
-                if healthy():
-                    event("All three nodes observed live and available")
+                if health_check():
+                    event(recovered)
                     break
             except (subprocess.SubprocessError, OSError) as exc:
                 event(f"Recovery probe: {exc}")
@@ -93,4 +93,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run_fault("F1", "db3", healthy, "All three nodes observed live and available"))
