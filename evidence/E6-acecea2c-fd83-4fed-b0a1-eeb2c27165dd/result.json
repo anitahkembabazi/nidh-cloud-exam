@@ -1,0 +1,23 @@
+{
+  "queues": {
+    "vaccinations.2": {
+      "messages_ready": 0,
+      "messages_unacknowledged": 0
+    },
+    "vaccinations.0": {
+      "messages_ready": 0,
+      "messages_unacknowledged": 0
+    },
+    "vaccinations.1": {
+      "messages_ready": 0,
+      "messages_unacknowledged": 0
+    }
+  },
+  "original_batches": 100,
+  "batches_replayed_once": 3,
+  "large_batch_replays": 3,
+  "concurrent_edit_children": 100,
+  "stored_doses": 599,
+  "rejected_edits": 200,
+  "ok": true
+}

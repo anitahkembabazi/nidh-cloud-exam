@@ -1,0 +1,34 @@
+{
+  "run_id": "d8450fdc-e7bd-44a5-ba5d-b3c7eff8b2c5",
+  "seconds": 600,
+  "max_inflight_batches": 8,
+  "elapsed_seconds": 3744.325895600021,
+  "vaccinations": {
+    "attempted": 18330,
+    "confirmed": 3690,
+    "attempted_per_second": 4.895407213763014,
+    "confirmed_per_second": 0.9854911412321615,
+    "error_fraction": 0.7986906710310966,
+    "errors_by_request": {
+      "timed out": 2928
+    },
+    "successful_request_latency_ms": {
+      "p50": 650.5344999895897,
+      "p95": 894.4416999875102,
+      "p99": 5966.9784999859985
+    }
+  },
+  "sensors": {
+    "attempted": 1590,
+    "confirmed": 1590,
+    "attempted_per_second": 0.4246425242707688,
+    "confirmed_per_second": 0.4246425242707688,
+    "error_fraction": 0.0,
+    "errors_by_request": {},
+    "successful_request_latency_ms": {
+      "p50": 104.35529999085702,
+      "p95": 630.3716000111308,
+      "p99": 2021.0640000004787
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "queues": {
+    "vaccinations.2": {
+      "messages_ready": 0,
+      "messages_unacknowledged": 0
+    },
+    "vaccinations.0": {
+      "messages_ready": 0,
+      "messages_unacknowledged": 0
+    },
+    "vaccinations.1": {
+      "messages_ready": 0,
+      "messages_unacknowledged": 0
+    }
+  },
+  "lost": [],
+  "phantom": [],
+  "ack_without_send": [],
+  "missing_baseline": [],
+  "duplicate_record_ids": [],
+  "logical_duplicates": [],
+  "sent": 20163,
+  "acknowledged": 20163,
+  "send_attempts": 20163,
+  "ack_entries": 20163,
+  "new_stored": 20163,
+  "sent_without_ack": [],
+  "stored_without_ack": []
+}

@@ -1,4 +1,5 @@
 from hashlib import sha256
+from time import sleep
 
 import pika
 import psycopg
@@ -80,7 +81,25 @@ def save_rejection(db, queue, body, reason):
     )
 
 
-def main():
+def save_message(db, queue, body):
+    for attempt in range(6):
+        try:
+            with db.transaction():
+                try:
+                    record = WorkerVaccination.model_validate_json(body)
+                    outcome = store_dose(db, record)
+                    message = f"{outcome} {record.record_id}"
+                except (ValidationError, VaccinationConflict) as error:
+                    save_rejection(db, queue, body, str(error))
+                    message = f"Rejected from {queue}: {error}"
+            return message
+        except psycopg.errors.SerializationFailure:
+            if attempt == 5:
+                raise
+            sleep(0.05 * 2**attempt)
+
+
+def main(before_ack=None):
     with (
         psycopg.connect(DATABASE_URL, autocommit=True) as db,
         pika.BlockingConnection(pika.ConnectionParameters("127.0.0.1")) as broker,
@@ -89,20 +108,14 @@ def main():
 
         for queue in QUEUE_NAMES:
             while True:
-                delivery, _, body = channel.basic_get(queue=queue, auto_ack=False)
+                delivery, properties, body = channel.basic_get(queue=queue, auto_ack=False)
                 if delivery is None:
                     break
 
-                with db.transaction():
-                    try:
-                        record = WorkerVaccination.model_validate_json(body)
-                        outcome = store_dose(db, record)
-                        message = f"{outcome} {record.record_id}"
-                    except (ValidationError, VaccinationConflict) as error:
-                        save_rejection(db, queue, body, str(error))
-                        message = f"Rejected from {queue}: {error}"
-
+                message = save_message(db, queue, body)
                 # CockroachDB has committed the dose or the rejection.
+                if before_ack is not None:
+                    before_ack(body, properties, delivery)
                 channel.basic_ack(delivery_tag=delivery.delivery_tag)
                 print(message)
 

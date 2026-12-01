@@ -1,0 +1,37 @@
+{
+  "users": 200,
+  "seconds": 600,
+  "elapsed_seconds": 610.6351007000194,
+  "per_user_interval_s": 10,
+  "target_summary_fraction": 0.7,
+  "summary": {
+    "attempted": 5600,
+    "confirmed": 0,
+    "attempted_per_second": 9.170779723570224,
+    "confirmed_per_second": 0.0,
+    "error_fraction": 1.0,
+    "errors_by_request": {
+      "timed out": 5600
+    },
+    "successful_request_latency_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    }
+  },
+  "facility": {
+    "attempted": 2400,
+    "confirmed": 0,
+    "attempted_per_second": 3.9303341672443817,
+    "confirmed_per_second": 0.0,
+    "error_fraction": 1.0,
+    "errors_by_request": {
+      "timed out": 2400
+    },
+    "successful_request_latency_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+    }
+  }
+}
